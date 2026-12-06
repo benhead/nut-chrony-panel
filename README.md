@@ -31,6 +31,7 @@ src/panel/
     demo.py         display demo with sample data
 deploy/
   panel.toml        every setting, with comments
+  nut-chrony-panel.service   systemd unit
 tests/              pytest: renderers, driver (HD44780 emulator), collectors
                     (fake upsd/gpsd servers, recorded chronyc output), controller
 ```
@@ -102,6 +103,28 @@ Run it:
 Ctrl-C stops it and leaves "panel / stopped" on the LCDs. If a source is
 unreachable the panel keeps running, logs the problem once, shows
 "NO DATA"/"STALE" for that source, and recovers by itself when it comes back.
+
+### Run at boot (systemd)
+
+`deploy/nut-chrony-panel.service` assumes user `ben`, the repo in
+`~/nut-chrony-panel` and the config in `~/panel.toml`; edit it if yours differ.
+
+```
+sudo cp deploy/nut-chrony-panel.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now nut-chrony-panel
+
+systemctl status nut-chrony-panel          # running? last few log lines
+journalctl -u nut-chrony-panel -f          # follow the log (Ctrl-C to stop following)
+```
+
+After `git pull`, restart it to pick up new code:
+`sudo systemctl restart nut-chrony-panel`. If the unit file itself changed,
+copy it again and run `sudo systemctl daemon-reload` first.
+
+**Stop the service before running the panel or the demo by hand**
+(`sudo systemctl stop nut-chrony-panel`); two programs writing to the same
+LCDs garble them.
 
 `python -m panel.display.demo` still works for testing the LCDs with sample
 data (`--no-batch` for one I2C transaction per byte, `--ups/--clock/--gps`

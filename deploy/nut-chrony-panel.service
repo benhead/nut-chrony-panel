@@ -1,0 +1,44 @@
+# systemd unit for the front panel.
+#
+# Install (on the Pi, from the repo folder):
+#   sudo cp deploy/nut-chrony-panel.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nut-chrony-panel
+#
+# Paths below assume user "ben", the repo cloned to ~/nut-chrony-panel and the
+# config at ~/panel.toml. Edit them if yours differ, then re-copy and
+# daemon-reload.
+
+[Unit]
+Description=1U front panel displays (UPS, clock, GPS/chrony)
+Documentation=https://github.com/benhead/nut-chrony-panel
+# Start after the data sources if they're enabled; the panel copes if they're
+# not (it shows NO DATA and keeps retrying), so these are ordering hints only.
+After=nut-server.service chrony.service gpsd.service gpsd.socket
+
+[Service]
+Type=simple
+User=ben
+Group=ben
+# I2C access for the LCDs (and GPIO later, for buttons and LEDs).
+SupplementaryGroups=i2c gpio
+WorkingDirectory=/home/ben/nut-chrony-panel
+ExecStart=/home/ben/nut-chrony-panel/.venv/bin/python -m panel --config /home/ben/panel.toml
+# Send log lines to the journal immediately instead of buffering them.
+Environment=PYTHONUNBUFFERED=1
+
+# On stop, systemd sends SIGTERM; the panel writes "panel / stopped" to the
+# LCDs and exits. If it ever crashes, restart it after a short pause.
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+# Light hardening: the panel only needs to read its files, talk to local
+# services and use /dev/i2c-1.
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
