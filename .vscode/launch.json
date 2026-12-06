@@ -1,7 +1,8 @@
 {
     // Run and Debug configurations (F5, or the Run and Debug panel on the left).
     // All run inside VS Code's integrated terminal, which handles σ µ ± ↑ ↓ and
-    // the console demo's in-place redrawing.
+    // the console demo's in-place redrawing. PYTHONPATH points at src/ so these
+    // work even if the package hasn't been pip-installed into the chosen Python.
     "version": "0.2.0",
     "configurations": [
         {
@@ -10,14 +11,16 @@
             "request": "launch",
             "module": "panel.display.demo",
             "args": ["--console"],
-            "console": "integratedTerminal"
+            "console": "integratedTerminal",
+            "env": { "PYTHONPATH": "${workspaceFolder}/src" }
         },
         {
             "name": "Preview all screens",
             "type": "debugpy",
             "request": "launch",
             "module": "panel.render",
-            "console": "integratedTerminal"
+            "console": "integratedTerminal",
+            "env": { "PYTHONPATH": "${workspaceFolder}/src" }
         },
         {
             "name": "Tests",
@@ -25,7 +28,8 @@
             "request": "launch",
             "module": "pytest",
             "args": ["-v"],
-            "console": "integratedTerminal"
+            "console": "integratedTerminal",
+            "env": { "PYTHONPATH": "${workspaceFolder}/src" }
         }
     ]
 }
