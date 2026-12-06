@@ -286,6 +286,20 @@ def test_clock_daylight_time():
     assert render_clock(summer, EASTERN)[1] == fmt.line("  12:00:00 EDT")
 
 
+@pytest.mark.parametrize(
+    "utc, shown",
+    [
+        ("2027-03-14 06:59:59", "  01:59:59 EST"),  # last second of standard time
+        ("2027-03-14 07:00:00", "  03:00:00 EDT"),  # spring forward
+        ("2027-11-07 05:59:59", "  01:59:59 EDT"),  # first pass through 1 a.m.
+        ("2027-11-07 06:00:00", "  01:00:00 EST"),  # fall back: 1 a.m. again, now EST
+    ],
+)
+def test_clock_dst_changeovers(utc, shown):
+    now = datetime.fromisoformat(utc).replace(tzinfo=timezone.utc)
+    assert render_clock(now, EASTERN)[1] == fmt.line(shown)
+
+
 def test_clock_needs_aware_datetime():
     with pytest.raises(ValueError):
         render_clock(datetime(2026, 12, 3, 23, 26, 7), EASTERN)
