@@ -12,10 +12,20 @@ if [ -f .venv/Scripts/pip.exe ]; then
     pip=.venv/Scripts/pip.exe; extras=dev          # Windows PC
 elif [ -x .venv/bin/pip ]; then
     pip=.venv/bin/pip; extras=dev,pi               # Pi (pi = smbus2 for I2C)
+    # Python 3.11's venv already has setuptools; building with it directly skips
+    # pip's isolated build environment, which takes minutes on an ARMv6 Pi.
+    fast=--no-build-isolation
 else
     echo "post-merge: pyproject.toml changed, but no .venv here; run pip install yourself."
     exit 0
 fi
 
 echo "post-merge: pyproject.toml changed; updating .venv ($extras)..."
-"$pip" install -q -e ".[$extras]" && echo "post-merge: done."
+if "$pip" install -q $fast -e ".[$extras]"; then
+    echo "post-merge: done."
+elif [ -n "$fast" ]; then
+    # Fast path needs `wheel` in the venv (`.venv/bin/pip install wheel` once);
+    # fall back to pip's normal, slower isolated build.
+    echo "post-merge: fast install failed; retrying the normal way (slow on the Pi)..."
+    "$pip" install -q -e ".[$extras]" && echo "post-merge: done."
+fi
