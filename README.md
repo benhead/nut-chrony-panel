@@ -46,6 +46,18 @@ Calling the venv's own `python`/`pip` directly avoids "activating" the venv
 (PowerShell often blocks activation scripts). Use Windows Terminal so σ, µ, ±
 and the arrows display correctly.
 
+### In VS Code
+
+Create the venv and install as above, then open the folder in VS Code and
+accept the offer to install the recommended Python extensions. Then:
+
+- **Testing panel** (beaker icon): runs and debugs individual tests.
+- **Run and Debug** (F5): "Demo (console LCDs)", "Preview all screens", "Tests".
+  Breakpoints work in all of them.
+
+If VS Code picks the wrong Python, use "Python: Select Interpreter" from the
+Command Palette (Ctrl+Shift+P) and choose the one in `.venv`.
+
 ## On the Pi
 
 ```

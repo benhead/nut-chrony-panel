@@ -1,0 +1,31 @@
+{
+    // Run and Debug configurations (F5, or the Run and Debug panel on the left).
+    // All run inside VS Code's integrated terminal, which handles σ µ ± ↑ ↓ and
+    // the console demo's in-place redrawing.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Demo (console LCDs)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "panel.display.demo",
+            "args": ["--console"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Preview all screens",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "panel.render",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Tests",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            "args": ["-v"],
+            "console": "integratedTerminal"
+        }
+    ]
+}

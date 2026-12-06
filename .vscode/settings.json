@@ -1,0 +1,7 @@
+{
+    // The Python extension finds the project's .venv folder by itself.
+    // Tests appear in the Testing panel (beaker icon); pytest reads pyproject.toml.
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "python.testing.pytestArgs": ["tests"]
+}
