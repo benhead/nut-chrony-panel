@@ -1,0 +1,23 @@
+[project]
+name = "panel"
+version = "0.1.0"
+description = "1U front-panel displays for the rack Pi: UPS, GPS/chrony, clock"
+requires-python = ">=3.11"
+dependencies = [
+    "tzdata; sys_platform == 'win32'",   # Windows has no system time-zone database for zoneinfo
+]                                        # smbus2, gpiozero etc. arrive with the hardware layer
+
+[project.optional-dependencies]
+dev = ["pytest"]
+pi = ["smbus2"]            # I2C access on the Raspberry Pi
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
