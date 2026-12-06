@@ -6,6 +6,15 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Panel (fake data, console)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "panel",
+            "args": ["--fake", "--console"],
+            "console": "integratedTerminal",
+            "env": { "PYTHONPATH": "${workspaceFolder}/src" }
+        },
+        {
             "name": "Demo (console LCDs)",
             "type": "debugpy",
             "request": "launch",

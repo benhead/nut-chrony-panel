@@ -1,0 +1,33 @@
+# Front-panel configuration. Every setting is optional: anything left out
+# uses the built-in default shown here (see src/panel/config.py).
+# Run with:  python -m panel --config deploy/panel.toml
+
+[display]
+bus = 1                   # I2C bus (/dev/i2c-1)
+ups = 0x27                # LCD addresses (set by the A0/A1 solder pads)
+clock = 0x26
+gps = 0x25
+batch = true              # false = one I2C transaction per byte (slower fallback)
+reinit_interval = 300.0   # seconds between soft (blink-free) re-inits
+
+[nut]
+host = "127.0.0.1"
+port = 3493
+ups = "ups"               # CHANGE THIS to your UPS name: see `upsc -l`
+interval = 2.0            # seconds between polls
+stale_after = 15.0        # "UPS DATA STALE" after this long without fresh data
+
+[chrony]
+command = ["chronyc", "-c", "-n", "tracking"]
+interval = 2.0
+refclocks = ["PPS"]       # refids of local reference clocks in chrony.conf
+holdover_after = 64.0     # PPS sample older than this (about 4 polls) = holdover
+stale_after = 15.0
+
+[gpsd]
+host = "127.0.0.1"
+port = 2947
+stale_after = 10.0        # "GPS NO DATA" after this long; also triggers a reconnect
+
+[clock]
+zone = "America/New_York" # local time zone; the Zone button toggles local/UTC

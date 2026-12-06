@@ -233,6 +233,31 @@ def test_periodic_reinit_redraws_even_without_changes():
     assert lcd.screen() == [l.encode() for l in LINES]
 
 
+def test_periodic_reinit_is_soft_no_display_off_or_clear():
+    drv, bus, lcd, clock = make(reinit_interval=300)
+    drv.show(LINES)
+    lcd.ops.clear()
+    clock.t += 301
+    drv.show(LINES)
+    commands = lcd.command_ops()
+    assert 0x01 not in commands                      # no clear
+    assert 0x08 not in commands                      # no display off
+    assert 0x0C in commands                          # display on resent
+    assert 0x28 in commands                          # 4-bit, 2-line mode resent
+    assert len(lcd.data_ops()) >= 32 + 3 * 8         # all cells + custom characters
+    assert lcd.screen() == [l.encode() for l in LINES]
+
+
+def test_error_recovery_uses_full_init():
+    drv, bus, lcd, _ = make()
+    drv.show(LINES)
+    bus.fail_next = 1
+    drv.show(("x", "y"))
+    lcd.ops.clear()
+    drv.show(LINES)
+    assert 0x01 in lcd.command_ops()                 # clear: full init after an error
+
+
 def test_backlight_bit_follows_setting():
     drv, bus, lcd, _ = make()
     drv.show(LINES)

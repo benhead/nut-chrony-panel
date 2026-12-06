@@ -37,8 +37,15 @@ Recovery
 --------
 If the LCD's 5 V dips (loose connector, brownout) it loses its configuration
 and custom characters while the Pi keeps running. So the driver re-initializes
-after any I2C error and also every ``reinit_interval`` seconds, and marks the
-shadow copy unknown so the next show() redraws everything.
+and redraws everything:
+
+- **Full** initialization (display off, clear, ...) at startup and after any
+  I2C error. The screen blanks briefly.
+- **Soft** re-initialization every ``reinit_interval`` seconds, as a safety net
+  for a silent reset. It resends the mode setup, the custom characters and
+  "display on", then rewrites every cell, but skips "display off" and "clear",
+  so a healthy LCD shows no visible blink. It still fully repairs an LCD that
+  did reset, because the mode setup works from any starting state.
 
 Characters
 ----------
@@ -194,8 +201,10 @@ class Lcd1602:
 
     def show(self, lines: Sequence[str]) -> None:
         try:
-            if self._needs_init or self._clock() - self._last_init > self.reinit_interval:
-                self._initialize()
+            if self._needs_init:
+                self._initialize(full=True)
+            elif self._clock() - self._last_init > self.reinit_interval:
+                self._initialize(full=False)
             payload = self._update_payload(lines)
             if payload:
                 self.bus.write(self.address, payload)
@@ -242,29 +251,42 @@ class Lcd1602:
 
     # -- initialization ----------------------------------------------------
 
-    def _initialize(self) -> None:
-        """Standard HD44780 4-bit initialization from an unknown state."""
+    def _initialize(self, full: bool = True) -> None:
+        """HD44780 4-bit initialization from an unknown state.
+
+        ``full=False`` is the soft version (see Recovery above): no power-up
+        wait, no "display off", no "clear", so a working LCD doesn't blink.
+        """
         self._shadow = [None] * self.rows
         w = lambda data: self.bus.write(self.address, data)
 
-        w(bytes([self._bl()]))          # all lines low except backlight
-        self._sleep(0.05)               # >40 ms after power-up
+        if full:
+            w(bytes([self._bl()]))      # all lines low except backlight
+            self._sleep(0.05)           # >40 ms after power-up
         # Three times "8-bit mode" (works whatever state the LCD was in), then 4-bit.
+        # These are mode-setting commands only: they don't change what's displayed.
         for delay in (0.0045, 0.0002, 0.0002):
             w(self._nibble(0x3, rs=False))
             self._sleep(delay)
         w(self._nibble(0x2, rs=False))
         self._sleep(0.0002)
 
-        w(self._byte(_FUNCTION_SET, rs=False) + self._byte(_DISPLAY_OFF, rs=False))
-        w(self._byte(_CLEAR, rs=False))
-        self._sleep(0.002)              # clear takes ~1.5 ms
-        w(self._byte(_ENTRY_MODE, rs=False) + self._cgram_payload()
+        if full:
+            w(self._byte(_FUNCTION_SET, rs=False) + self._byte(_DISPLAY_OFF, rs=False))
+            w(self._byte(_CLEAR, rs=False))
+            self._sleep(0.002)          # clear takes ~1.5 ms
+            setup = b""
+        else:
+            setup = self._byte(_FUNCTION_SET, rs=False)
+        w(setup + self._byte(_ENTRY_MODE, rs=False) + self._cgram_payload()
           + self._byte(_DISPLAY_ON, rs=False))
 
         self._needs_init = False
         self._last_init = self._clock()
-        log.info("LCD 0x%02x initialized", self.address)
+        if full:
+            log.info("LCD 0x%02x initialized", self.address)
+        else:
+            log.debug("LCD 0x%02x refreshed (soft re-init)", self.address)
 
     def _cgram_payload(self) -> bytes:
         """Load all custom characters (CGRAM is lost whenever the LCD loses power)."""
