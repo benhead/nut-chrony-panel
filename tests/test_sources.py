@@ -116,7 +116,7 @@ def test_nut_collector_tracks_outage_start():
         variables = dict(UPSC)
         server, port = await fake_upsd(variables)
         state = PanelState()
-        cfg = NutConfig(port=port, interval=0.05)
+        cfg = NutConfig(port=port, ups="ups", interval=0.05)
         async with server:
             task = asyncio.create_task(nut_collector(cfg, state))
             await asyncio.sleep(0.15)

@@ -33,7 +33,7 @@ class DisplayConfig:
 class NutConfig:
     host: str = "127.0.0.1"
     port: int = 3493
-    ups: str = "ups"                # the UPS name, as listed by `upsc -l`
+    ups: str = "qnapups"            # UPS name (`upsc -l`); QNAP NAS clients hard-code "qnapups"
     interval: float = 2.0           # seconds between polls
     stale_after: float = 15.0       # show "UPS DATA STALE" after this long without data
 

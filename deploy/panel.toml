@@ -13,7 +13,7 @@ reinit_interval = 300.0   # seconds between soft (blink-free) re-inits
 [nut]
 host = "127.0.0.1"
 port = 3493
-ups = "ups"               # CHANGE THIS to your UPS name: see `upsc -l`
+ups = "qnapups"           # UPS name (`upsc -l`); QNAP NAS clients expect "qnapups"
 interval = 2.0            # seconds between polls
 stale_after = 15.0        # "UPS DATA STALE" after this long without fresh data
 

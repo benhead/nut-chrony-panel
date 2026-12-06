@@ -85,11 +85,11 @@ i2cdetect -y 1                            # expect 25, 26, 27 (and UU at 68 for 
 ```
 
 Make a personal copy of the config outside the repo (so `git pull` never
-conflicts with your edits), and set your UPS name (`upsc -l` lists it):
+conflicts with your edits), and change anything that differs from the defaults:
 
 ```
 cp deploy/panel.toml ~/panel.toml
-nano ~/panel.toml                         # [nut] ups = "..."
+nano ~/panel.toml                         # only if your settings differ
 ```
 
 Run it:
