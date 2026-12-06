@@ -1,0 +1,21 @@
+#!/bin/sh
+# Runs after every `git pull` (merge or fast-forward).
+# If the pull changed pyproject.toml (i.e. dependencies may have changed),
+# re-run the editable install into this clone's .venv. Otherwise does nothing.
+#
+# Enable once per clone:   git config core.hooksPath .githooks
+# Works on the Pi and on Windows (Git for Windows runs hooks with its own sh).
+
+git diff --name-only ORIG_HEAD HEAD 2>/dev/null | grep -qx 'pyproject.toml' || exit 0
+
+if [ -f .venv/Scripts/pip.exe ]; then
+    pip=.venv/Scripts/pip.exe; extras=dev          # Windows PC
+elif [ -x .venv/bin/pip ]; then
+    pip=.venv/bin/pip; extras=dev,pi               # Pi (pi = smbus2 for I2C)
+else
+    echo "post-merge: pyproject.toml changed, but no .venv here; run pip install yourself."
+    exit 0
+fi
+
+echo "post-merge: pyproject.toml changed; updating .venv ($extras)..."
+"$pip" install -q -e ".[$extras]" && echo "post-merge: done."

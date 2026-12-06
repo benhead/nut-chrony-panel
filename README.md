@@ -46,6 +46,17 @@ Calling the venv's own `python`/`pip` directly avoids "activating" the venv
 (PowerShell often blocks activation scripts). Use Windows Terminal so σ, µ, ±
 and the arrows display correctly.
 
+### After pulling new code
+
+The install is "editable" (`-e`): the venv points at `src/`, so pulled code
+changes take effect immediately. Only a change to the dependencies in
+`pyproject.toml` needs the `pip install` re-run. A git hook does that
+automatically after `git pull`; enable it once per clone (PC and Pi):
+
+```
+git config core.hooksPath .githooks
+```
+
 ### In VS Code
 
 Create the venv and install as above, then open the folder in VS Code and
