@@ -102,6 +102,7 @@ class KeyDispatcher:
         if now - self._last.get(code, float("-inf")) < self.lockout:
             return
         self._last[code] = now
+        log.debug("button keycode %d pressed", code)
         try:
             self.actions[code]()
         except Exception:                 # a bug in one action mustn't kill the listener
@@ -155,7 +156,8 @@ async def button_listener(actions: Mapping[int, Callable[[], None]], *,
                 fds.append(fd)
                 loop.add_reader(fd, readable, fd)
             if fds:
-                log.info("buttons: listening on %s", ", ".join(devices))
+                log.info("buttons: listening on %s",
+                         ", ".join(f"{p} (keycodes {sorted(k)})" for p, k in devices.items()))
                 await lost.wait()
             else:
                 await asyncio.sleep(rescan)
