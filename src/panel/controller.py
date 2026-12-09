@@ -7,8 +7,10 @@ Re-rendering everything every second is cheap: the LCD driver only sends the
 characters that changed, and it keeps time-dependent text (on-battery timer,
 staleness, holdover) current without the collectors having to do anything.
 
-Still to come here: Mode/Light buttons, backlight timeout, alarm overrides,
-and the Sync LED. The Zone toggle is in place for the Zone button.
+Buttons: ``press_zone()`` (local <-> UTC; sticks until pressed again) and
+``press_light()`` (all three backlights on/off). Both redraw at once rather
+than waiting for the next tick. Backlights start on at every program start.
+No backlight timeout or alarm overrides (deferred by design).
 """
 
 from __future__ import annotations
@@ -43,14 +45,30 @@ class Controller:
         self.after_draw = after_draw            # e.g. redraw the console panel
         self.zones: list[tzinfo] = [ZoneInfo(cfg.clock.zone), timezone.utc]
         self.zone_index = 0
+        self.backlight = True
 
     @property
     def displays(self) -> tuple[TextDisplay, ...]:
         return (self.ups_display, self.clock_display, self.gps_display)
 
     def toggle_zone(self) -> None:
-        """Local ↔ UTC (for the Zone button). Takes effect at the next tick."""
+        """Local ↔ UTC. Takes effect at the next render."""
         self.zone_index = (self.zone_index + 1) % len(self.zones)
+
+    def set_backlight(self, on: bool) -> None:
+        self.backlight = on
+        for d in self.displays:
+            d.set_backlight(on)
+        self.after_draw()
+
+    # -- button actions (called on the event loop) ---------------------------
+
+    def press_zone(self) -> None:
+        self.toggle_zone()
+        self.render(time.time())          # show the new zone now, not at the next tick
+
+    def press_light(self) -> None:
+        self.set_backlight(not self.backlight)
 
     def render(self, now: float) -> None:
         """Draw all three screens for time ``now`` (epoch seconds). Clock first."""

@@ -66,10 +66,17 @@ async def run(cfg: Config, *, fake: bool = False, console: bool = False) -> None
                 tg.create_task(nut_collector(cfg.nut, state))
                 tg.create_task(chrony_collector(cfg.chrony, state))
                 tg.create_task(gpsd_collector(cfg.gpsd, state))
+            if cfg.buttons.enabled and sys.platform.startswith("linux"):
+                from panel.io.buttons import button_listener
+                tg.create_task(button_listener({
+                    cfg.buttons.light: controller.press_light,
+                    cfg.buttons.zone: controller.press_zone,
+                }))
             tg.create_task(controller.run())
     except asyncio.CancelledError:
         pass
     finally:
+        controller.set_backlight(True)    # so "stopped" is readable even if Light had them off
         controller.show_message("panel", "stopped")
         for c in closables:
             c.close()

@@ -31,3 +31,8 @@ stale_after = 10.0        # "GPS NO DATA" after this long; also triggers a recon
 
 [clock]
 zone = "America/New_York" # local time zone; the Zone button toggles local/UTC
+
+[buttons]
+enabled = true            # read the Light and Zone buttons (gpio-key overlays; see README)
+light = 148               # keycodes given to the overlays in /boot/firmware/config.txt
+zone = 149                # (148 = KEY_PROG1, 149 = KEY_PROG2; never 116 = KEY_POWER)

@@ -20,8 +20,8 @@ After=nut-server.service chrony.service gpsd.service gpsd.socket
 Type=simple
 User=ben
 Group=ben
-# I2C access for the LCDs (and GPIO later, for buttons and LEDs).
-SupplementaryGroups=i2c gpio
+# i2c: the LCDs. input: the buttons (key events from the gpio-key overlays).
+SupplementaryGroups=i2c gpio input
 WorkingDirectory=/home/ben/nut-chrony-panel
 ExecStart=/home/ben/nut-chrony-panel/.venv/bin/python -m panel --config /home/ben/panel.toml
 # Send log lines to the journal immediately instead of buffering them.

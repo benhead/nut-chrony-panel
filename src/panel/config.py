@@ -60,12 +60,20 @@ class ClockConfig:
 
 
 @dataclass(frozen=True)
+class ButtonsConfig:
+    enabled: bool = True            # read the buttons (Linux only; see panel/io/buttons.py)
+    light: int = 148                # keycodes set by the gpio-key overlays: KEY_PROG1
+    zone: int = 149                 # KEY_PROG2
+
+
+@dataclass(frozen=True)
 class Config:
     display: DisplayConfig = field(default_factory=DisplayConfig)
     nut: NutConfig = field(default_factory=NutConfig)
     chrony: ChronyConfig = field(default_factory=ChronyConfig)
     gpsd: GpsdConfig = field(default_factory=GpsdConfig)
     clock: ClockConfig = field(default_factory=ClockConfig)
+    buttons: ButtonsConfig = field(default_factory=ButtonsConfig)
 
 
 def load(path: str | Path | None = None) -> Config:

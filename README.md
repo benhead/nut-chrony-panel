@@ -4,8 +4,9 @@ Front-panel display daemon for the rack Pi: UPS (NUT), GPS/chrony and clock on
 three 16x2 LCDs. Design notes live in the claude.ai project doc
 `claude/front-panel-design.md`.
 
-Status: shows live NUT, chrony and gpsd data on the LCDs. Still to come:
-buttons (Mode, Light, Zone), backlight timeout and alarms, Sync LED, systemd service.
+Status: shows live NUT, chrony and gpsd data on the LCDs, runs as a systemd
+service, and reads the Light and Zone buttons. Deferred: backlight timeout and
+alarm overrides.
 
 ## Layout
 
@@ -14,7 +15,7 @@ src/panel/
   __main__.py       python -m panel [--config FILE] [--fake] [--console] [--debug]
   app.py            wires displays, collectors and controller; start/stop messages
   config.py         settings with defaults; optional TOML file overrides
-  controller.py     redraws every second (clock first); zone toggle
+  controller.py     redraws every second (clock first); Zone and Light actions
   state.py          latest snapshot from each source
   model.py          snapshots (UPS, GPS, chrony), chrony state classification
   samples.py        sample snapshots for previews, demos and --fake
@@ -23,6 +24,8 @@ src/panel/
     chrony.py       runs `chronyc -c -n tracking`
     gpsd.py         gpsd JSON stream (TPV + SKY)
     fake.py         cycles through the sample scenarios
+  io/
+    buttons.py      Light/Zone buttons as key events (gpio-key overlays)
   render/           pure functions: snapshot -> two 16-character lines
   display/
     base.py         TextDisplay interface
@@ -103,6 +106,40 @@ Run it:
 Ctrl-C stops it and leaves "panel / stopped" on the LCDs. If a source is
 unreachable the panel keeps running, logs the problem once, shows
 "NO DATA"/"STALE" for that source, and recovers by itself when it comes back.
+
+### Heartbeat LED and buttons (kernel overlays)
+
+The heartbeat LED and the Light/Zone buttons are set up by the kernel, not by
+Python. Add to `/boot/firmware/config.txt` (in the `[all]` section) and reboot:
+
+```
+# Heartbeat LED on GPIO 17 (pin 11): GPIO -> resistor -> LED anode, cathode to GND
+dtoverlay=gpio-led,gpio=17,label=heartbeat,trigger=heartbeat
+
+# Buttons, switch to GND; the overlay enables the internal pull-up and debounces.
+# ALWAYS give a keycode: the default (116, KEY_POWER) makes systemd power off the Pi.
+dtoverlay=gpio-key,gpio=4,keycode=148,label=panel-light     # Light, pin 7
+dtoverlay=gpio-key,gpio=22,keycode=149,label=panel-zone     # Zone, pin 15
+```
+
+The keycodes must match `[buttons]` in the config (the defaults do). Reading
+the buttons needs the `input` group: the systemd unit adds it; for manual runs
+`sudo usermod -aG input $USER` and log in again.
+
+Checks after the reboot:
+
+```
+cat /sys/class/leds/heartbeat/trigger      # [heartbeat] is selected
+cat /proc/bus/input/devices                # two new entries for the buttons, each with an eventN
+journalctl -u nut-chrony-panel | grep buttons   # "buttons: listening on /dev/input/..."
+```
+
+`evtest` (`sudo apt install evtest`, then `sudo evtest` and pick a device)
+shows the raw presses if a button doesn't seem to work. Stop the panel first
+if you want to watch without it also reacting.
+
+To test the LED's brightness without the overlay, wire it from pin 1 (3.3 V)
+through the resistor to GND: that's exactly what GPIO 17 supplies when high.
 
 ### Run at boot (systemd)
 
